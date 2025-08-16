@@ -3,11 +3,18 @@ import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import './Services.css';
 
-function ServicesPage() {
+function ServicesPage({ user }) {
   const [departments, setDepartments] = useState([]);
   const [services, setServices] = useState([]);
   const [selectedDept, setSelectedDept] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
+  const [showAppointmentModal, setShowAppointmentModal] = useState(false);
+  const [selectedService, setSelectedService] = useState(null);
+  const [appointmentData, setAppointmentData] = useState({
+    date: '',
+    time: '',
+    purpose: ''
+  });
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -21,7 +28,7 @@ function ServicesPage() {
 
   const fetchDepartments = async () => {
     try {
-      const response = await axios.get('http://localhost:8000/api/departments/');
+      const response = await axios.get('/departments/');
       setDepartments(response.data);
     } catch (error) {
       console.error('Error fetching departments:', error);
@@ -30,7 +37,7 @@ function ServicesPage() {
 
   const fetchServices = async () => {
     try {
-      let url = 'http://localhost:8000/api/services/';
+      let url = '/services/';
       if (selectedDept !== 'all') {
         url += `?department=${selectedDept}`;
       }
@@ -38,6 +45,38 @@ function ServicesPage() {
       setServices(response.data);
     } catch (error) {
       console.error('Error fetching services:', error);
+    }
+  };
+
+  const handleBookAppointment = (service) => {
+    if (!user) {
+      navigate('/login', { state: { from: '/services' } });
+      return;
+    }
+    
+    if (user.user_type !== 'citizen') {
+      alert('Only citizens can book appointments');
+      return;
+    }
+    
+    setSelectedService(service);
+    setShowAppointmentModal(true);
+  };
+
+  const handleAppointmentSubmit = async (e) => {
+    e.preventDefault();
+    try {
+      const response = await axios.post('/appointments/', {
+        service: selectedService.id,
+        date: appointmentData.date,
+        time: appointmentData.time,
+        purpose: appointmentData.purpose
+      });
+      alert('Appointment booked successfully!');
+      setShowAppointmentModal(false);
+    } catch (error) {
+      console.error('Error booking appointment:', error);
+      alert('Failed to book appointment');
     }
   };
 
@@ -78,11 +117,6 @@ function ServicesPage() {
               <option key={dept.id} value={dept.id}>{dept.name}</option>
             ))}
           </select>
-          
-          <select>
-            <option>All Locations</option>
-            {/* Add location options if needed */}
-          </select>
         </div>
       </div>
       
@@ -102,16 +136,60 @@ function ServicesPage() {
             <p className="service-desc">{service.description}</p>
             <div className="service-footer">
               <span>Estimated processing: {service.processing_time} days</span>
-              <button 
-                className="view-btn"
-                onClick={() => navigate(`/services/${service.id}`)}
-              >
-                View Details
-              </button>
+                <button 
+                className="book-btn"
+                onClick={() => navigate(`/services/${service.id}/book`)}
+                disabled={service.status === 'unavailable'}
+                >
+                Book Appointment
+                </button>
             </div>
           </div>
         ))}
       </div>
+
+      {showAppointmentModal && (
+        <div className="modal-overlay">
+          <div className="appointment-modal">
+            <h3>Book Appointment for {selectedService?.name}</h3>
+            <form onSubmit={handleAppointmentSubmit}>
+              <div className="form-group">
+                <label>Date</label>
+                <input
+                  type="date"
+                  value={appointmentData.date}
+                  onChange={(e) => setAppointmentData({...appointmentData, date: e.target.value})}
+                  required
+                  min={new Date().toISOString().split('T')[0]}
+                />
+              </div>
+              <div className="form-group">
+                <label>Time</label>
+                <input
+                  type="time"
+                  value={appointmentData.time}
+                  onChange={(e) => setAppointmentData({...appointmentData, time: e.target.value})}
+                  required
+                />
+              </div>
+              <div className="form-group">
+                <label>Purpose</label>
+                <textarea
+                  value={appointmentData.purpose}
+                  onChange={(e) => setAppointmentData({...appointmentData, purpose: e.target.value})}
+                  required
+                />
+              </div>
+              <div className="modal-actions">
+                <button type="button" onClick={() => setShowAppointmentModal(false)}>
+                  Cancel
+                </button>
+                <button type="submit">Confirm Booking</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

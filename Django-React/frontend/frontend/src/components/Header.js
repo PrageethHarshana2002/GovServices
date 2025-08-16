@@ -15,29 +15,30 @@ function Header({ user, onLogout }) {
       <div className="header-left">
         <Link to="/" className="logo">GovServices</Link>
         <nav>
-          <Link to="/services">Services</Link>
+          {/* Only show Services link to citizens and guests (not officers) */}
+          {(!user || user.user_type !== 'officer') && (
+            <Link to="/services">Services</Link>
+          )}
+          {user && (
+            <Link to={user.user_type === 'officer' ? '/officer-dashboard' : '/citizen-dashboard'}>
+              Dashboard
+            </Link>
+          )}
         </nav>
       </div>
       <div className="header-right">
         {user ? (
           <div className="user-menu">
             <span className="user-greeting">
-              Welcome, {user.first_name || user.username}!
+              {user.first_name || user.username} ({user.user_type})
             </span>
-            <div className="user-dropdown">
-              <button className="user-icon">
-                {user.first_name?.charAt(0) || user.username.charAt(0)}
-              </button>
-              <div className="dropdown-content">
-                <button onClick={handleLogout}>Logout</button>
-              </div>
-            </div>
+            <button onClick={handleLogout} className="logout-button">Logout</button>
           </div>
         ) : (
-            <div className="header-right">
+          <>
             <Link to="/login" className="login-button">Login</Link>
             <Link to="/register" className="register-button">Register</Link>
-            </div>
+          </>
         )}
       </div>
     </header>

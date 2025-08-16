@@ -3,3 +3,4 @@ from .models import Department, Service
 
 admin.site.register(Department)
 admin.site.register(Service)
+
